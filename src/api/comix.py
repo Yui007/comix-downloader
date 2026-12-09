@@ -16,6 +16,7 @@ from ..utils.logger import get_logger
 from ..utils.nodriver_browser import start_browser
 from ..utils.nodriver_compat import load_cdp_network, load_cdp_page
 from ..utils.comix_session import publish_comix_credentials
+from ..utils.comix_domains import COMIX_BASE_URL
 
 logger = get_logger(__name__)
 
@@ -34,7 +35,7 @@ _BROWSE_API_TIMEOUT_SECONDS = 30.0
 _CHAPTER_LIST_TIMEOUT_SECONDS = 15.0
 _CHAPTER_PAGE_TIMEOUT_SECONDS = 10.0
 _WAF_COOKIE_NAME = "waf_pass"
-_WAF_CHALLENGE_URL = "https://comix.to/@waf/challenge"
+_WAF_CHALLENGE_URL = f"{COMIX_BASE_URL}/@waf/challenge"
 _WAF_TIMEOUT_SECONDS = 60.0
 
 _CHAPTER_ROWS_JS = """(() => {
@@ -416,7 +417,7 @@ class ComixAPI:
 
         raw_url = cls._first_present(item, "url", "canonical_url", "canonicalUrl") or ""
         if raw_url.startswith("/"):
-            canonical_url = f"https://comix.to{raw_url}"
+            canonical_url = f"{COMIX_BASE_URL}{raw_url}"
         elif raw_url.startswith("http://") or raw_url.startswith("https://"):
             canonical_url = raw_url
         else:
@@ -460,7 +461,7 @@ class ComixAPI:
         ).lower()
 
         if not canonical_url:
-            canonical_url = f"https://comix.to/title/{manga_code}"
+            canonical_url = f"{COMIX_BASE_URL}/title/{manga_code}"
 
         return MangaSummary(
             manga_id=manga_id,
@@ -647,7 +648,7 @@ class ComixAPI:
             await _disable_comix_browser_cache(page)
 
             if highlights:
-                await page.get("https://comix.to/")
+                await page.get(f"{COMIX_BASE_URL}/")
                 await _wait_for_comix_page(
                     page,
                     "Boolean(document.getElementById('initial-data'))",
@@ -668,7 +669,7 @@ class ComixAPI:
                 params["sort"] = "relevance:desc"
             if page_number > 1:
                 params["page"] = page_number
-            page_url = "https://comix.to/browse"
+            page_url = f"{COMIX_BASE_URL}/browse"
             if params:
                 page_url = f"{page_url}?{urlencode(params)}"
 
@@ -765,7 +766,7 @@ class ComixAPI:
     
     @classmethod
     async def _get_manga_info_async(cls, manga_code: str, headless: bool) -> dict:
-        url = f"https://comix.to/title/{manga_code}"
+        url = f"{COMIX_BASE_URL}/title/{manga_code}"
         browser = await _start_comix_browser(headless)
         
         try:
@@ -920,7 +921,7 @@ class ComixAPI:
 
     @classmethod
     async def _get_all_chapters_async(cls, manga_code: str, headless: bool) -> list[dict]:
-        url = f"https://comix.to/title/{manga_code}"
+        url = f"{COMIX_BASE_URL}/title/{manga_code}"
         browser = await _start_comix_browser(headless)
 
         try:
@@ -1063,7 +1064,7 @@ class ComixAPI:
         headless: bool,
         browser=None,
     ) -> ChapterImageFetchReport:
-        chapter_url = f"https://comix.to/title/{manga_slug}/{chapter_id}-chapter-{chapter_number}"
+        chapter_url = f"{COMIX_BASE_URL}/title/{manga_slug}/{chapter_id}-chapter-{chapter_number}"
         owns_browser = browser is None
         if owns_browser:
             browser = await _start_comix_browser(headless)
@@ -1278,7 +1279,7 @@ class ComixAPI:
             manga_slug = "manga"
             chapter_number = "1"
             
-        chapter_url = f"https://comix.to/title/{manga_slug}/{chapter_id}-chapter-{chapter_number}"
+        chapter_url = f"{COMIX_BASE_URL}/title/{manga_slug}/{chapter_id}-chapter-{chapter_number}"
         logger.info(f"Fetching chapter images via nodriver DOM (headless={headless}) for {chapter_url}...")
         
         report = ChapterImageFetchReport([])

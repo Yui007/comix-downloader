@@ -28,7 +28,9 @@ Rectangle {
         var normalized = (value || "").trim().toLowerCase()
         return normalized.indexOf("http://") === 0
                 || normalized.indexOf("https://") === 0
-                || normalized.indexOf("comix.to/title/") >= 0
+                || ["comix.to", "comix.li", "comix.st", "comix.ws"].some(function(domain) {
+                    return normalized.indexOf(domain + "/title/") >= 0
+                })
     }
 
     function submit() {

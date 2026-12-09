@@ -15,6 +15,7 @@ from ..core.downloader import MangaDownloader, cancel_downloads
 from ..core.models import OutputFormat
 from ..utils.config import ConfigManager
 from ..utils.logger import get_logger, setup_logging
+from ..utils.comix_domains import is_comix_url
 
 console = Console()
 logger = get_logger(__name__)
@@ -69,8 +70,8 @@ class ComixDownloaderApp:
             Display.error("No URL provided")
             return
         
-        if "comix.to" not in url:
-            Display.error("Invalid URL. Please provide a comix.to manga URL")
+        if not is_comix_url(url):
+            Display.error("Invalid URL. Please provide a Comix manga URL")
             return
         
         try:

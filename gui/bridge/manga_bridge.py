@@ -10,6 +10,7 @@ from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, QThread
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from gui.cover_image_provider import cover_image_source
+from src.utils.comix_domains import is_comix_url
 
 
 class FetchWorker(QThread):
@@ -112,8 +113,8 @@ class MangaBridge(QObject):
     @pyqtSlot(str)
     def fetchManga(self, url: str):
         """Fetch manga info and chapters from URL."""
-        if not url or "comix.to" not in url:
-            self.errorOccurred.emit("Please enter a valid comix.to URL")
+        if not is_comix_url(url):
+            self.errorOccurred.emit("Please enter a valid Comix URL")
             return
         
         self.loadingChanged.emit(True)

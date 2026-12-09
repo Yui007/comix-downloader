@@ -10,6 +10,7 @@ from typing import Optional
 from ..core.models import MangaInfo, Chapter
 from .images import get_image_extension, validate_image_bytes
 from ..utils.logger import get_logger
+from ..utils.comix_domains import COMIX_BASE_URL
 
 logger = get_logger(__name__)
 
@@ -139,7 +140,7 @@ def create_comic_info_xml(
         SubElement(root, "AgeRating").text = "Adults Only 18+"
     
     # Web link
-    SubElement(root, "Web").text = f"https://comix.to/title/{manga.hash_id}-{manga.slug}"
+    SubElement(root, "Web").text = f"{COMIX_BASE_URL}/title/{manga.hash_id}-{manga.slug}"
     
     # Format to pretty XML
     xml_str = tostring(root, encoding="unicode")

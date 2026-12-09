@@ -15,6 +15,7 @@ from typing import Any
 import requests
 
 from .comix_session import get_comix_credentials
+from .comix_domains import comix_referer, is_comix_host
 from .logger import get_logger
 
 logger = get_logger(__name__)
@@ -87,12 +88,12 @@ class SessionManager:
         # which answer 403 when the Comix Referer is present.
         parsed = urlparse(url)
         host = (parsed.hostname or "").lower()
-        is_comix_host = host == "comix.to" or host.endswith(".comix.to")
+        is_comix = is_comix_host(host)
         headers = dict(kwargs.get("headers") or {})
-        if credentials.cookie_header and is_comix_host:
+        if credentials.cookie_header and is_comix:
             headers.setdefault("Cookie", credentials.cookie_header)
-        if is_comix_host:
-            headers.setdefault("Referer", "https://comix.to/")
+        if is_comix:
+            headers.setdefault("Referer", comix_referer(url))
         kwargs["headers"] = headers
 
         return session.get(url, **kwargs)

@@ -6,6 +6,8 @@ from dataclasses import dataclass
 import threading
 from typing import Iterable
 
+from .comix_domains import is_comix_host
+
 
 @dataclass(frozen=True)
 class ComixNetworkCredentials:
@@ -40,7 +42,7 @@ class _ComixCredentialStore:
                 isinstance(name, str)
                 and name
                 and isinstance(value, str)
-                and (domain == "comix.to" or domain.endswith(".comix.to"))
+                and is_comix_host(domain)
             ):
                 values[name] = value
         return tuple(sorted(values.items()))

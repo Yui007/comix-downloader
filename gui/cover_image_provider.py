@@ -14,6 +14,7 @@ from PyQt6.QtQml import QQmlImageProviderBase
 from PyQt6.QtQuick import QQuickImageProvider
 
 from src.utils.comix_session import get_comix_credentials
+from src.utils.comix_domains import comix_referer, is_comix_host
 from src.utils.logger import get_logger
 
 
@@ -54,7 +55,9 @@ def _is_allowed_cover_url(url: str | None) -> bool:
         return False
     return (
         parsed.scheme == "https"
-        and hostname == "static.comix.to"
+        and hostname is not None
+        and hostname.startswith("static.")
+        and is_comix_host(hostname)
         and port in (None, 443)
         and bool(parsed.path)
     )
@@ -94,7 +97,7 @@ class ComixCoverImageProvider(QQuickImageProvider):
 
         headers = {
             "User-Agent": credentials.user_agent,
-            "Referer": "https://comix.to/",
+            "Referer": comix_referer(url),
         }
         response = None
         for attempt in range(2):
