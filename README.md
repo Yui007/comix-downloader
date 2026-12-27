@@ -83,6 +83,10 @@ python main.py download "https://comix.to/title/abc-manga-name" -c "1-10" -f cbz
 
 # Download the exact chapter version behind a chapter URL
 python main.py download "https://comix.to/title/abc-manga-name/123-chapter-5"
+
+# List the available versions, then pick a group (repeat -g for a fallback order)
+python main.py download "https://comix.to/title/abc-manga-name" -c "1-10" --list-groups
+python main.py download "https://comix.to/title/abc-manga-name" -c "1-10" -g "Team A" -g "Team B"
 ```
 
 ---

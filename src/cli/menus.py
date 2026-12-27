@@ -263,6 +263,33 @@ class ChapterSelector:
         return unique
 
 
+def pick_versions(
+    chapters: list[Chapter],
+    groups: list[str],
+    strict: bool = False,
+) -> tuple[list[Chapter], list[str], list[str]]:
+    """Pick one version per chapter number, trying groups in order.
+
+    Returns the picked chapters, the numbers that fell back to another group,
+    and the numbers skipped because ``strict`` is set.
+    """
+    wanted = [group.strip().casefold() for group in groups if group.strip()]
+    picked, fallback, skipped = [], [], []
+    for number, versions in ChapterSelector._group_by_number(chapters).items():
+        match = next(
+            (ch for name in wanted for ch in versions
+             if (ch.group_name or "").strip().casefold() == name),
+            None,
+        )
+        if match is None and wanted:
+            if strict:
+                skipped.append(number)
+                continue
+            fallback.append(number)
+        picked.append(match or versions[0])
+    return picked, fallback, skipped
+
+
 class SettingsMenu:
     """Settings configuration menu."""
     
