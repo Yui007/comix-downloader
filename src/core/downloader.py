@@ -14,7 +14,7 @@ from typing import Optional, Callable
 import requests
 from rich.progress import Progress, TaskID, SpinnerColumn, BarColumn, TextColumn, TimeRemainingColumn
 
-from .models import MangaInfo, Chapter, DownloadConfig, OutputFormat
+from .models import MangaInfo, Chapter, DownloadConfig, OutputFormat, assign_unique_folder_names
 from ..formats.images import save_images, validate_image_bytes
 from ..formats.pdf import create_pdf
 from ..formats.cbz import create_cbz
@@ -541,6 +541,7 @@ class MangaDownloader:
         successful = 0
         failed = 0
         reset_downloads()
+        assign_unique_folder_names(chapters)
         
         from ..api.comix import ChapterReaderService
 

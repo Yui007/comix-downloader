@@ -96,6 +96,8 @@ class Chapter:
     votes: Optional[int] = None
     group_name: Optional[str] = None
     pages_count: int = 0
+    # Set when several versions of one chapter are downloaded together.
+    folder_suffix: str = ""
     
     def get_display_name(self) -> str:
         """Get chapter display name."""
@@ -111,7 +113,26 @@ class Chapter:
             safe_title = _safe_path_component(self.title, 50, "")
             if safe_title:
                 name += f"_{safe_title}"
-        return name.rstrip(" .")
+        return name.rstrip(" .") + self.folder_suffix
+
+
+def assign_unique_folder_names(chapters: list[Chapter]) -> None:
+    """Give chapters that would share an output path distinct folder names.
+
+    Chapters whose name is already unique keep it, so existing libraries are
+    not renamed. Names are compared case-insensitively for Windows and macOS.
+    """
+    by_name: dict[str, list[Chapter]] = {}
+    for chapter in chapters:
+        chapter.folder_suffix = ""
+        by_name.setdefault(chapter.get_safe_folder_name().lower(), []).append(chapter)
+
+    for same_name in by_name.values():
+        if len({chapter.chapter_id for chapter in same_name}) < 2:
+            continue
+        for chapter in same_name:
+            group = _safe_path_component(chapter.group_name or "", 40, "Unknown")
+            chapter.folder_suffix = f"_[{group}]_{chapter.chapter_id}"
 
 
 @dataclass
