@@ -164,7 +164,7 @@ def main():
 
 @app.command()
 def download(
-    url: str = typer.Argument(None, help="Manga URL to download"),
+    url: str = typer.Argument(None, help="Manga or chapter URL to download"),
     chapters: str = typer.Option(None, "--chapters", "-c", help="Chapter selection (e.g., '1-10', 'all')"),
     format: str = typer.Option(None, "--format", "-f", help="Output format: images, pdf, cbz"),
     output: str = typer.Option(None, "--output", "-o", help="Output directory"),
@@ -189,12 +189,18 @@ def download(
         
         try:
             manga_code = ComixAPI.extract_manga_code(url)
+            chapter_id = ComixAPI.extract_chapter_id(url)
             manga = ComixAPI.get_manga_info(manga_code, headless=config.headless)
             all_chapters = ComixAPI.get_all_chapters(manga_code, headless=config.headless)
             
             if chapters and chapters.lower() != "all":
                 from .menus import ChapterSelector
                 selected = ChapterSelector._parse_selection(chapters, all_chapters)
+            elif not chapters and chapter_id is not None:
+                # A chapter URL names one exact version of one chapter.
+                selected = [ch for ch in all_chapters if ch.chapter_id == chapter_id]
+                if not selected:
+                    raise ValueError(f"Chapter {chapter_id} was not found for this manga")
             else:
                 selected = all_chapters
             

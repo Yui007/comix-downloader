@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from ..utils.logger import get_logger
 from ..utils.nodriver_browser import start_browser
 from ..utils.nodriver_compat import load_cdp_network, load_cdp_page
@@ -397,11 +397,23 @@ class ComixAPI:
         Extract manga code from the title URL.
         Example: https://comix.to/title/93q1r-the-summoner -> 93q1r
         """
-        parts = url.rstrip("/").split("/")
-        last = parts[-1] if parts[-1] else parts[-2]
-        code = last.split("-")[0]
+        parts = [part for part in urlparse(url).path.split("/") if part]
+        if "title" in parts[:-1]:
+            slug = parts[parts.index("title") + 1]
+        else:
+            slug = parts[-1] if parts else ""
+        code = slug.split("-")[0]
         logger.debug(f"Extracted manga code: {code} from URL: {url}")
         return code
+
+    @staticmethod
+    def extract_chapter_id(url: str) -> Optional[int]:
+        """
+        Extract the chapter id from a chapter URL, or None for a title URL.
+        Example: https://comix.to/title/93q1r-the-summoner/123-chapter-5 -> 123
+        """
+        match = re.search(r"/title/[^/]+/(\d+)-chapter-[^/]+/?$", urlparse(url).path)
+        return int(match.group(1)) if match else None
 
     @classmethod
     def _normalize_manga_summary(cls, item: dict):
