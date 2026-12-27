@@ -7,9 +7,12 @@ from dataclasses import replace
 from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, BarColumn, TextColumn, TimeRemainingColumn
 from pathlib import Path
+from typing import Annotated, Optional
+
+from rich.markup import escape
 
 from .display import Display
-from .menus import MainMenu, ChapterSelector, SettingsMenu
+from .menus import MainMenu, ChapterSelector, SettingsMenu, pick_versions
 from ..api.comix import ComixAPI
 from ..core.downloader import MangaDownloader, cancel_downloads
 from ..core.models import OutputFormat
@@ -164,17 +167,27 @@ def main():
 
 @app.command()
 def download(
-    url: str = typer.Argument(None, help="Manga URL to download"),
+    url: str = typer.Argument(None, help="Manga or chapter URL to download"),
     chapters: str = typer.Option(None, "--chapters", "-c", help="Chapter selection (e.g., '1-10', 'all')"),
     format: str = typer.Option(None, "--format", "-f", help="Output format: images, pdf, cbz"),
     output: str = typer.Option(None, "--output", "-o", help="Output directory"),
-    headless: bool = typer.Option(None, "--headless/--no-headless", help="Run browser in headless mode")
+    headless: bool = typer.Option(None, "--headless/--no-headless", help="Run browser in headless mode"),
+    group: Annotated[Optional[list[str]], typer.Option("--group", "-g", help="Preferred scanlator group; repeat to set a fallback order")] = None,
+    strict_group: Annotated[bool, typer.Option("--strict-group", help="Skip chapters that no --group released")] = False,
+    list_groups: Annotated[bool, typer.Option("--list-groups", help="List the available versions and exit without downloading")] = False,
+    all_versions: Annotated[bool, typer.Option("--all-versions", help="Download every version of each chapter")] = False,
 ):
     """Download manga directly from command line."""
     if url:
         # Direct download mode
         if format and format not in {item.value for item in OutputFormat}:
             Display.error("Invalid format. Choose one of: images, pdf, cbz")
+            raise typer.Exit(1)
+        if strict_group and not group:
+            Display.error("--strict-group needs at least one --group")
+            raise typer.Exit(1)
+        if all_versions and group:
+            Display.error("--all-versions cannot be combined with --group")
             raise typer.Exit(1)
 
         config_manager = ConfigManager()
@@ -189,14 +202,37 @@ def download(
         
         try:
             manga_code = ComixAPI.extract_manga_code(url)
+            chapter_id = ComixAPI.extract_chapter_id(url)
             manga = ComixAPI.get_manga_info(manga_code, headless=config.headless)
             all_chapters = ComixAPI.get_all_chapters(manga_code, headless=config.headless)
             
             if chapters and chapters.lower() != "all":
                 from .menus import ChapterSelector
                 selected = ChapterSelector._parse_selection(chapters, all_chapters)
+            elif not chapters and chapter_id is not None:
+                # A chapter URL names one exact version of one chapter.
+                selected = [ch for ch in all_chapters if ch.chapter_id == chapter_id]
+                if not selected:
+                    raise ValueError(f"Chapter {chapter_id} was not found for this manga")
             else:
                 selected = all_chapters
+
+            if list_groups:
+                for ch in selected:
+                    console.print(
+                        f"{escape(str(ch.number))}\t{escape(ch.group_name or 'Unknown')}\t{ch.chapter_id}",
+                        highlight=False,
+                    )
+                return
+
+            if not all_versions:
+                selected, fallback, skipped = pick_versions(selected, group or [], strict_group)
+                if fallback:
+                    console.print(f"[yellow]Not released by the chosen group, using another: {escape(', '.join(fallback))}[/]")
+                if skipped:
+                    console.print(f"[yellow]Skipped, not released by the chosen group: {escape(', '.join(skipped))}[/]")
+            if not selected:
+                raise ValueError("No matching chapters")
             
             downloader = MangaDownloader(config)
             
